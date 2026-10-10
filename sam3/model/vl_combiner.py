@@ -134,7 +134,8 @@ class SAM3VLBackbone(nn.Module):
     def forward_text(
         self, captions, input_boxes=None, additional_text=None, device=None
     ):
-        can_cache = (input_boxes is None) and (additional_text is None) and (not self.training)
+        is_frozen = not any(p.requires_grad for p in self.language_backbone.parameters())
+        can_cache = (input_boxes is None) and (additional_text is None) and (not self.training or is_frozen)
         if can_cache:
             if device is None:
                 from sam3.device import get_device

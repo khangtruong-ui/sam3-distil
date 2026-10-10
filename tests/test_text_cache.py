@@ -51,3 +51,35 @@ def test_text_encoder_caching(device):
     # 4. clear_text_cache empties the cache
     backbone.clear_text_cache()
     assert len(backbone._text_cache) == 0
+
+
+def test_text_encoder_caching_in_training_mode(device):
+    """Verify that forward_text caches during training mode when language backbone is frozen."""
+    model = build_efficientsam3_image_model(
+        checkpoint_path=None,
+        backbone_type="tinyvit",
+        model_name="11m",
+        text_encoder_type="MobileCLIP-S0",
+        text_encoder_context_length=16,
+        load_from_HF=False,
+        device=device,
+        eval_mode=False,  # Training mode!
+    )
+    # Ensure language backbone parameters are frozen (as in fine-tuning / GAP-SAM)
+    for p in model.backbone.language_backbone.parameters():
+        p.requires_grad = False
+
+    backbone = model.backbone
+    assert backbone.training is True
+    backbone.clear_text_cache()
+
+    # 1. First call populates cache
+    out1 = backbone.forward_text(["tampered region"], device=device)
+    assert len(backbone._text_cache) == 1
+
+    # 2. Second call in training mode hits cache
+    out2 = backbone.forward_text(["tampered region"], device=device)
+    assert len(backbone._text_cache) == 1
+    assert torch.equal(out1["language_features"], out2["language_features"])
+    assert torch.equal(out1["language_mask"], out2["language_mask"])
+

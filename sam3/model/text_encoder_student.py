@@ -45,7 +45,8 @@ class TextStudentEncoder(nn.Module):
             self.encoder.resize_pos_embed(context_length)
 
     def forward(self, text, input_boxes=None, device=None):
-        can_cache = (input_boxes is None) and (not self.training)
+        is_frozen = not any(p.requires_grad for p in self.parameters())
+        can_cache = (input_boxes is None) and (not self.training or is_frozen)
         if can_cache:
             cache_key = (tuple(text) if isinstance(text, (list, tuple)) else str(text), str(device))
             if hasattr(self, "_text_cache") and cache_key in self._text_cache:
