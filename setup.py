@@ -27,6 +27,7 @@ setup(
         "pycocotools>=2.0.7",
         # importing sam3 needs one of cv2, decord or torchcodec
         "opencv-python-headless>=4.8",
+        "psutil",
     ],
     extras_require={
         "dev": ["pytest>=8.0.0", "pytest-cov>=4.0.0"],
